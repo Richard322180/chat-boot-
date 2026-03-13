@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NANO-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ─── VARIAVEIS ─────────────────────────────── */
+:root {
+  --bg:      #020409;
+  --bg2:     #040c14;
+  --cyan:    #00ffc8;
+  --cyan2:   #00c8ff;
+  --red:     #ff4060;
+  --text:    #c8fff4;
+  --muted:   rgba(200,255,244,0.4);
+  --border:  rgba(0,255,200,0.12);
+  --glass:   rgba(0,255,200,0.03);
+  --surface: rgba(2,4,9,0.94);
+  --glow:    rgba(0,255,200,0.2);
+  --grid:    rgba(0,255,200,0.04);
+}
+[data-theme="light"] {
+  --bg:      #eaf4f1;
+  --bg2:     #d4ebe4;
+  --cyan:    #007a5e;
+  --cyan2:   #005f8a;
+  --red:     #cc2040;
+  --text:    #0a2e26;
+  --muted:   rgba(10,46,38,0.45);
+  --border:  rgba(0,120,90,0.2);
+  --glass:   rgba(0,150,110,0.05);
+  --surface: rgba(234,244,241,0.95);
+  --glow:    rgba(0,120,90,0.15);
+  --grid:    rgba(0,120,90,0.05);
+}
+
+/* ─── RESET ─────────────────────────────────── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: 'Share Tech Mono', monospace;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  transition: background .35s, color .35s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ─── GRID DE FUNDO ──────────────────────────── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── PARTICULAS ─────────────────────────────── */
+#particles {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 1; overflow: hidden;
+}
+.pt {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--cyan);
+  opacity: 0;
+  animation: ptFloat linear infinite;
+}
+@keyframes ptFloat {
+  0%   { opacity:0; transform:translateY(100vh) scale(0); }
+  10%  { opacity:.7; }
+  90%  { opacity:.2; }
+  100% { opacity:0; transform:translateY(-30px) scale(1.4); }
+}
+
+/* ─── CANTOS DECORATIVOS ─────────────────────── */
+.corner {
+  position: fixed; width:18px; height:18px;
+  pointer-events:none; z-index:5; opacity:.3;
+}
+.corner.tl { top:6px;left:6px;   border-top:1px solid var(--cyan); border-left:1px solid var(--cyan); }
+.corner.tr { top:6px;right:6px;  border-top:1px solid var(--cyan); border-right:1px solid var(--cyan); }
+.corner.bl { bottom:6px;left:6px;  border-bottom:1px solid var(--cyan); border-left:1px solid var(--cyan); }
+.corner.br { bottom:6px;right:6px; border-bottom:1px solid var(--cyan); border-right:1px solid var(--cyan); }
+
+/* ─── SCANLINE ───────────────────────────────── */
+.scanline {
+  position:fixed; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, transparent, rgba(0,255,200,0.07), transparent);
+  animation: scan 7s linear infinite;
+  pointer-events:none; z-index:20;
+}
+@keyframes scan { 0%{top:-2%} 100%{top:102%} }
+
+/* ─── TELA DE BOOT ───────────────────────────── */
+#boot {
+  position: fixed; inset:0;
+  background: var(--bg);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+#boot.fade-out { animation: fadeOut .5s forwards; }
+@keyframes fadeOut { to { opacity:0; pointer-events:none; } }
+
+.boot-logo {
+  width: 54px; height: 54px;
+  animation: spin 4s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#boot-lines {
+  width: min(360px, 85vw);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--cyan);
+  line-height: 2;
+  min-height: 158px;
+}
+#boot-lines span { display:block; }
+
+.boot-bar-wrap {
+  width: min(360px, 85vw);
+  height: 2px;
+  background: rgba(0,255,200,0.1);
+  border-radius: 1px;
+  overflow: hidden;
+}
+#boot-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--cyan2));
+  box-shadow: 0 0 8px var(--cyan);
+  transition: width .25s ease;
+}
+
+/* ─── HEADER ─────────────────────────────────── */
+.header {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  flex-shrink: 0;
+}
+.logo-wrap { width:30px; height:30px; flex-shrink:0; }
+.logo-wrap svg { width:100%; height:100%; animation:spin 14s linear infinite; }
+.logo-wrap svg.glitch { animation: glitch .18s steps(2) forwards; }
+@keyframes glitch {
+  0%   { filter:none; transform:none; }
+  25%  { filter:hue-rotate(90deg) brightness(2); transform:translateX(3px); }
+  50%  { filter:hue-rotate(180deg) brightness(.5); transform:translateX(-3px); }
+  75%  { filter:hue-rotate(270deg) brightness(2); transform:translateX(2px); }
+  100% { filter:none; transform:none; }
+}
+
+.logo-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 14px; font-weight:900;
+  letter-spacing: 5px;
+  color: var(--cyan);
+  text-shadow: 0 0 14px var(--glow);
+}
+.logo-sub {
+  font-size: 7px; letter-spacing: 2px;
+  color: var(--muted); margin-top:1px;
+}
+@media(max-width:420px){ .logo-sub{display:none} }
+
+.hdr-right {
+  margin-left: auto;
+  display: flex; align-items:center; gap:5px; flex-wrap:nowrap;
+}
+#user-badge {
+  display: none;
+  font-size: 8px; letter-spacing:1px;
+  color: var(--cyan2);
+  border: 1px solid rgba(0,200,255,0.2);
+  padding: 3px 7px; border-radius:2px;
+  background: rgba(0,200,255,0.05);
+  white-space: nowrap;
+}
+.hbtn {
+  width:28px; height:28px;
+  background:none;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  display:flex; align-items:center; justify-content:center;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.hbtn:hover, .hbtn.on {
+  border-color: var(--cyan); color: var(--cyan);
+  background: rgba(0,255,200,0.07);
+}
+.hbtn.red { color:var(--red); border-color:rgba(255,64,96,0.25); }
+.hbtn.red:hover { border-color:var(--red); background:rgba(255,64,96,0.08); }
+
+.status-dot {
+  width:5px; height:5px; border-radius:50%;
+  background:var(--cyan); box-shadow:0 0 6px var(--cyan);
+  animation: pulse 2s ease-in-out infinite;
+  flex-shrink:0;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+/* ─── BARRA DE STATS ─────────────────────────── */
+#stats {
+  position:relative; z-index:9;
+  display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+  padding: 4px 14px;
+  background: rgba(2,4,9,0.6);
+  border-bottom: 1px solid rgba(0,255,200,0.05);
+  flex-shrink:0;
+}
+.stat { font-size:7px; letter-spacing:2px; color:var(--muted); white-space:nowrap; }
+.stat b { color:var(--cyan); font-weight:normal; }
+
+/* ─── BARRA DE PERSONALIDADE ─────────────────── */
+#pbar {
+  position:relative; z-index:9;
+  display:flex; align-items:center; gap:7px;
+  padding: 5px 14px;
+  background: rgba(2,4,9,0.6);
+  border-bottom: 1px solid rgba(0,255,200,0.05);
+  flex-shrink:0;
+  overflow-x:auto; scrollbar-width:none;
+}
+#pbar::-webkit-scrollbar { display:none; }
+.plabel { font-size:8px; letter-spacing:2px; color:var(--muted); white-space:nowrap; flex-shrink:0; }
+.pchip {
+  background:transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; letter-spacing:1px;
+  padding: 3px 10px; border-radius:2px;
+  cursor:pointer; transition:all .2s;
+  white-space:nowrap; flex-shrink:0;
+}
+.pchip:hover, .pchip.on {
+  border-color:var(--cyan); color:var(--cyan);
+  background:rgba(0,255,200,0.08);
+}
+
+/* ─── AREA DO CHAT ───────────────────────────── */
+#chat {
+  flex:1; overflow-y:auto;
+  padding: 14px 14px 6px;
+  position:relative; z-index:5;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+#chat::-webkit-scrollbar { width:3px; }
+#chat::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+/* ─── MENSAGEM ───────────────────────────────── */
+.msg {
+  display:flex; gap:8px;
+  margin-bottom:13px;
+  animation: msgIn .3s ease;
+}
+@keyframes msgIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+.msg.user { flex-direction:row-reverse; }
+
+.av {
+  width:26px; height:26px; border-radius:3px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:7px; letter-spacing:1px;
+  flex-shrink:0;
+}
+.av.bot { background:rgba(0,255,200,0.1); border:1px solid var(--border); color:var(--cyan); }
+.av.usr { background:rgba(0,200,255,0.1); border:1px solid rgba(0,200,255,0.2); color:var(--cyan2); }
+
+.msg-wrap { position:relative; max-width:76%; }
+@media(max-width:480px){ .msg-wrap{max-width:87%} }
+
+.bubble {
+  padding: 9px 12px;
+  border-radius: 2px;
+  font-size: 12px; line-height:1.8;
+  word-break: break-word;
+  position:relative;
+}
+.bubble.bot {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--cyan);
+  color: var(--text);
+}
+.bubble.usr {
+  background: rgba(0,200,255,0.06);
+  border: 1px solid rgba(0,200,255,0.15);
+  border-right: 2px solid var(--cyan2);
+  color: var(--text);
+  text-align:right;
+}
+.tw-cursor {
+  display:inline-block; width:5px; height:12px;
+  background:var(--cyan); margin-left:2px;
+  vertical-align:middle;
+  animation: blink .5s steps(1) infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+.msg-meta {
+  font-size:7px; letter-spacing:2px; color:var(--muted);
+  margin-top:3px;
+  display:flex; align-items:center; gap:6px;
+}
+.msg.user .msg-meta { justify-content:flex-end; }
+
+.act-btn {
+  background:none; border:none;
+  color:var(--muted); cursor:pointer;
+  font-size:9px; padding:1px 3px;
+  font-family:'Share Tech Mono',monospace;
+  letter-spacing:1px;
+  opacity:0; transition:opacity .2s, color .2s;
+}
+.msg-wrap:hover .act-btn { opacity:1; }
+.act-btn:hover { color:var(--cyan); opacity:1; }
+@media(hover:none){ .act-btn{opacity:.5} }
+
+/* ─── DIGITANDO ──────────────────────────────── */
+.typing-wrap { display:flex; gap:5px; padding:10px 12px; align-items:center; }
+.tydot {
+  width:4px; height:4px; border-radius:50%;
+  background:var(--cyan);
+  animation: tpulse 1.2s ease-in-out infinite;
+}
+.tydot:nth-child(2){animation-delay:.2s}
+.tydot:nth-child(3){animation-delay:.4s}
+@keyframes tpulse { 0%,100%{opacity:.2;transform:scale(.8)} 50%{opacity:1;transform:scale(1.2);box-shadow:0 0 5px var(--cyan)} }
+
+/* ─── SUGESTOES ──────────────────────────────── */
+#suggestions {
+  display:none;
+  flex-wrap:wrap; gap:5px;
+  padding: 0 14px 7px;
+  position:relative; z-index:5;
+}
+.sug {
+  background: rgba(0,255,200,0.04);
+  border: 1px solid rgba(0,255,200,0.14);
+  color: var(--muted);
+  font-family:'Share Tech Mono',monospace;
+  font-size:9px; letter-spacing:1px;
+  padding: 4px 9px; border-radius:2px;
+  cursor:pointer; transition:all .2s;
+}
+.sug:hover, .sug:active { background:rgba(0,255,200,0.09); border-color:var(--cyan); color:var(--cyan); }
+
+/* ─── INPUT ──────────────────────────────────── */
+.input-area {
+  position:relative; z-index:10;
+  padding: 8px 14px 13px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  flex-shrink:0;
+}
+.input-row {
+  display:flex; align-items:center; gap:7px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius:2px;
+  padding: 3px 3px 3px 11px;
+  transition: border-color .3s, box-shadow .3s;
+}
+.input-row:focus-within {
+  border-color: rgba(0,255,200,0.3);
+  box-shadow: 0 0 14px rgba(0,255,200,0.06);
+}
+.input-pre { font-size:9px; color:var(--cyan); opacity:.65; letter-spacing:2px; white-space:nowrap; }
+#inp {
+  flex:1; background:none; border:none; outline:none;
+  color:var(--text);
+  font-family:'Share Tech Mono',monospace;
+  font-size:13px; padding:8px 5px;
+  caret-color:var(--cyan);
+}
+#inp::placeholder { color:var(--muted); }
+.send-btn {
+  width:34px; height:34px;
+  background: linear-gradient(135deg, rgba(0,255,200,0.13), rgba(0,200,255,0.08));
+  border: 1px solid var(--border);
+  border-radius:2px;
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:all .2s; flex-shrink:0;
+}
+.send-btn:hover, .send-btn:active {
+  border-color:var(--cyan);
+  box-shadow: 0 0 10px rgba(0,255,200,0.18);
+}
+.send-btn svg { width:13px; height:13px; stroke:var(--cyan); }
+.input-foot {
+  display:flex; justify-content:space-between;
+  margin-top:4px; padding:0 2px;
+}
+.input-foot span { font-size:7px; letter-spacing:2px; color:var(--muted); }
+
+/* ─── ONDA DE VOZ ────────────────────────────── */
+#voice-wave {
+  position:fixed; bottom:76px; left:50%;
+  transform:translateX(-50%);
+  display:none; align-items:center; gap:3px;
+  background: rgba(2,4,9,0.94);
+  border: 1px solid var(--border);
+  padding: 7px 16px; border-radius:2px;
+  box-shadow: 0 0 18px rgba(0,255,200,0.1);
+  z-index:50;
+}
+#voice-wave.show { display:flex; }
+.wbar {
+  width:3px; background:var(--cyan);
+  border-radius:1px;
+  animation: wave .8s ease-in-out infinite;
+  box-shadow:0 0 3px var(--cyan);
+}
+.wbar:nth-child(1){height:7px;animation-delay:0s}
+.wbar:nth-child(2){height:14px;animation-delay:.1s}
+.wbar:nth-child(3){height:20px;animation-delay:.2s}
+.wbar:nth-child(4){height:12px;animation-delay:.3s}
+.wbar:nth-child(5){height:18px;animation-delay:.15s}
+.wbar:nth-child(6){height:9px;animation-delay:.25s}
+.wbar:nth-child(7){height:16px;animation-delay:.05s}
+@keyframes wave { 0%,100%{transform:scaleY(.35);opacity:.5} 50%{transform:scaleY(1);opacity:1} }
+.wave-lbl { font-size:9px; letter-spacing:2px; color:var(--cyan); margin:0 6px; }
+.wave-stop {
+  background:none;
+  border:1px solid rgba(255,64,96,.4);
+  color:var(--red);
+  font-family:'Share Tech Mono',monospace;
+  font-size:8px; letter-spacing:1px;
+  padding:2px 7px; border-radius:2px;
+  cursor:pointer; transition:all .2s;
+}
+.wave-stop:hover { background:rgba(255,64,96,.1); }
+
+/* ─── MODAIS ─────────────────────────────────── */
+.overlay {
+  position:fixed; inset:0;
+  background: rgba(2,4,9,.87);
+  z-index:500;
+  display:none; align-items:center; justify-content:center;
+  backdrop-filter:blur(8px);
+  padding:20px;
+}
+.overlay.open { display:flex; }
+.modal {
+  background:var(--bg2);
+  border: 1px solid var(--border);
+  padding: 24px 26px;
+  width:min(310px,90vw);
+  text-align:center;
+  animation:msgIn .2s ease;
+}
+.modal.red-top  { border-top:2px solid var(--red); }
+.modal.cyan-top { border-top:2px solid var(--cyan); }
+.modal h3 {
+  font-family:'Orbitron',sans-serif;
+  font-size:10px; letter-spacing:4px;
+  margin-bottom:10px;
+}
+.modal.red-top  h3 { color:var(--red); }
+.modal.cyan-top h3 { color:var(--cyan); }
+.modal p { font-size:11px; color:var(--muted); margin-bottom:17px; line-height:1.8; }
+.modal-row { display:flex; gap:7px; justify-content:center; flex-wrap:wrap; }
+.mbtn {
+  font-family:'Share Tech Mono',monospace;
+  font-size:9px; letter-spacing:2px;
+  padding:6px 16px; border-radius:2px;
+  cursor:pointer; transition:all .2s;
+}
+.mbtn.danger  { background:rgba(255,64,96,.12); border:1px solid var(--red); color:var(--red); }
+.mbtn.danger:hover  { background:rgba(255,64,96,.22); }
+.mbtn.primary { background:rgba(0,255,200,.1); border:1px solid var(--cyan); color:var(--cyan); }
+.mbtn.primary:hover { background:rgba(0,255,200,.2); }
+.mbtn.ghost   { background:none; border:1px solid var(--border); color:var(--muted); }
+.mbtn.ghost:hover   { border-color:var(--cyan); color:var(--cyan); }
+.exp-row { display:flex; gap:7px; justify-content:center; margin-bottom:16px; }
+.eopt {
+  background:transparent; border:1px solid var(--border);
+  color:var(--muted);
+  font-family:'Share Tech Mono',monospace;
+  font-size:10px; letter-spacing:1px;
+  padding:5px 14px; border-radius:2px;
+  cursor:pointer; transition:all .2s;
+}
+.eopt.on, .eopt:hover { border-color:var(--cyan); color:var(--cyan); background:rgba(0,255,200,.07); }
+
+/* ─── TOAST ──────────────────────────────────── */
+#toast {
+  position:fixed; bottom:68px; left:50%;
+  transform:translateX(-50%) translateY(6px);
+  background:rgba(0,255,200,.09);
+  border:1px solid var(--border);
+  color:var(--cyan);
+  font-size:8px; letter-spacing:2px;
+  padding:5px 14px; border-radius:2px;
+  z-index:300; opacity:0;
+  transition:opacity .3s, transform .3s;
+  pointer-events:none; white-space:nowrap;
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- BOOT -->
+<div id="boot">
+  <svg class="boot-logo" viewBox="0 0 36 36" fill="none">
+    <circle cx="18" cy="18" r="15" stroke="#00ffc8" stroke-width=".8" stroke-dasharray="3 3"/>
+    <circle cx="18" cy="18" r="9"  stroke="#00ffc8" stroke-width=".5"/>
+    <circle cx="18" cy="18" r="3"  fill="#00ffc8"/>
+    <circle cx="18" cy="4"  r="2"  fill="#00ffc8" opacity=".8"/>
+    <circle cx="18" cy="32" r="2"  fill="#00ffc8" opacity=".8"/>
+    <circle cx="4"  cy="18" r="2"  fill="#00c8ff" opacity=".6"/>
+    <circle cx="32" cy="18" r="2"  fill="#00c8ff" opacity=".6"/>
+    <line x1="18" y1="4"  x2="18" y2="32" stroke="#00ffc8" stroke-width=".4" opacity=".3"/>
+    <line x1="4"  y1="18" x2="32" y2="18" stroke="#00ffc8" stroke-width=".4" opacity=".3"/>
+  </svg>
+  <div id="boot-lines"></div>
+  <div class="boot-bar-wrap"><div id="boot-bar"></div></div>
+</div>
+
+<!-- MODAL RESET -->
+<div class="overlay" id="modal-reset">
+  <div class="modal red-top">
+    <h3>RESETAR USUARIO</h3>
+    <p>Apagara seu nome e dados salvos.<br>Deseja continuar?</p>
+    <div class="modal-row">
+      <button class="mbtn danger" onclick="doReset()">CONFIRMAR</button>
+      <button class="mbtn ghost"  onclick="closeModal('modal-reset')">CANCELAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EXPORT -->
+<div class="overlay" id="modal-export">
+  <div class="modal cyan-top">
+    <h3>EXPORTAR CONVERSA</h3>
+    <p>Escolha o formato:</p>
+    <div class="exp-row">
+      <button class="eopt on" id="exp-txt"  onclick="selExp('txt')">TXT</button>
+      <button class="eopt"    id="exp-html" onclick="selExp('html')">HTML</button>
+    </div>
+    <div class="modal-row">
+      <button class="mbtn primary" onclick="doExport()">EXPORTAR</button>
+      <button class="mbtn ghost"   onclick="closeModal('modal-export')">CANCELAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- DECORACOES -->
+<div class="scanline"></div>
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+<div id="particles"></div>
+
+<!-- ONDA DE VOZ -->
+<div id="voice-wave">
+  <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+  <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+  <div class="wbar"></div>
+  <span class="wave-lbl">NANO FALANDO...</span>
+  <button class="wave-stop" onclick="stopVoice()">PARAR</button>
+</div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo-wrap" id="logo-wrap">
+    <svg viewBox="0 0 36 36" fill="none">
+      <circle cx="18" cy="18" r="15" stroke="#00ffc8" stroke-width=".8" stroke-dasharray="3 3"/>
+      <circle cx="18" cy="18" r="9"  stroke="#00ffc8" stroke-width=".5"/>
+      <circle cx="18" cy="18" r="3"  fill="#00ffc8"/>
+      <circle cx="18" cy="4"  r="2"  fill="#00ffc8" opacity=".8"/>
+      <circle cx="18" cy="32" r="2"  fill="#00ffc8" opacity=".8"/>
+      <circle cx="4"  cy="18" r="2"  fill="#00c8ff" opacity=".6"/>
+      <circle cx="32" cy="18" r="2"  fill="#00c8ff" opacity=".6"/>
+      <line x1="18" y1="4"  x2="18" y2="32" stroke="#00ffc8" stroke-width=".4" opacity=".3"/>
+      <line x1="4"  y1="18" x2="32" y2="18" stroke="#00ffc8" stroke-width=".4" opacity=".3"/>
+    </svg>
+  </div>
+  <div>
+    <div class="logo-title">NANO</div>
+    <div class="logo-sub">SISTEMA DE INTELIGENCIA MOLECULAR</div>
+  </div>
+  <div class="hdr-right">
+    <span id="user-badge"></span>
+    <button class="hbtn on"  id="btn-sound" title="Som"          onclick="toggleSound()">&#128266;</button>
+    <button class="hbtn"     id="btn-voice" title="Voz auto"     onclick="toggleVoice()">&#128483;</button>
+    <button class="hbtn"     id="btn-theme" title="Tema"         onclick="toggleTheme()">&#127769;</button>
+    <button class="hbtn"     title="Exportar"                    onclick="openModal('modal-export')">&#128190;</button>
+    <button class="hbtn red" title="Trocar usuario"              onclick="openModal('modal-reset')">&#128100;</button>
+    <button class="hbtn red" title="Limpar chat"                 onclick="clearChat()">&#9003;</button>
+    <div class="status-dot"></div>
+  </div>
+</header>
+
+<!-- STATS -->
+<div id="stats">
+  <div class="stat">MSG: <b id="s-msg">0</b></div>
+  <div class="stat">SESSAO: <b id="s-time">00:00</b></div>
+  <div class="stat">ACESSO: <b id="s-access">--</b></div>
+</div>
+
+<!-- PERSONALIDADE -->
+<div id="pbar">
+  <span class="plabel">MODO:</span>
+  <button class="pchip on" data-p="sutil"      onclick="setP(this)">SUTIL</button>
+  <button class="pchip"    data-p="formal"     onclick="setP(this)">FORMAL</button>
+  <button class="pchip"    data-p="casual"     onclick="setP(this)">CASUAL</button>
+  <button class="pchip"    data-p="tecnico"    onclick="setP(this)">TECNICO</button>
+  <button class="pchip"    data-p="filosofico" onclick="setP(this)">FILOSOFICO</button>
+</div>
+
+<!-- CHAT -->
+<div id="chat"></div>
+<div id="suggestions"></div>
+
+<!-- INPUT -->
+<div class="input-area">
+  <div class="input-row">
+    <span class="input-pre">INPUT://</span>
+    <input id="inp" type="text" placeholder="Inicializando..." autocomplete="off" maxlength="500" disabled>
+    <button class="send-btn" onclick="send()">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+  <div class="input-foot">
+    <span>NANO-AI v8.0.0 &middot; OpenRouter + ElevenLabs</span>
+    <span id="char-count">0 / 500</span>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* ================================================================
+   COLOQUE SUAS CHAVES AQUI
+   ================================================================ */
+
+var OPENROUTER_KEY   = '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';
+// Exemplo: 'sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+
+var OPENROUTER_MODEL = 'openai/gpt-4o';
+// Outros modelos disponiveis:
+// 'anthropic/claude-3.5-sonnet'
+// 'google/gemini-pro-1.5'
+// 'meta-llama/llama-3.1-405b-instruct'
+
+var ELEVENLABS_KEY   = 'e63ae132f9a75b6bcde2002a3dce2a22edde4de399350a03fd4eda90aaa152a8';
+// Exemplo: 'e63ae132xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+
+var ELEVENLABS_VOICE = 'D0BhoRO3uV8EAMIdWTML';
+// Exemplo: 'D0BhoRO3uV8EAMIdWTML'
+
+/* ================================================================ */
+
+/* --- ESTADO --- */
+var userName     = localStorage.getItem('nano_user') || null;
+var waitName     = !userName;
+var chatHistory  = [];
+var msgCount     = 0;
+var soundOn      = true;
+var voiceAuto    = false;
+var isDark       = true;
+var personality  = 'sutil';
+var expFmt       = 'txt';
+var expLog       = [];
+var sessionStart = Date.now();
+var curAudio     = null;
+
+/* --- DOM --- */
+var chatEl  = document.getElementById('chat');
+var inpEl   = document.getElementById('inp');
+var charEl  = document.getElementById('char-count');
+var badgeEl = document.getElementById('user-badge');
+var sugEl   = document.getElementById('suggestions');
+
+inpEl.addEventListener('input', function() {
+  charEl.textContent = inpEl.value.length + ' / 500';
+});
+inpEl.addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') send();
+});
+
+/* ================================================================
+   SOM
+   ================================================================ */
+var audioCtx = null;
+function getCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioCtx;
+}
+function playTone(freq, dur, type, vol) {
+  if (!soundOn) return;
+  try {
+    var ctx = getCtx();
+    var osc = ctx.createOscillator();
+    var g   = ctx.createGain();
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.06, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+function sndClick()   { playTone(700, 0.04, 'square', 0.05); }
+function sndReceive() {
+  playTone(420, 0.06, 'sine', 0.06);
+  setTimeout(function() { playTone(530, 0.08, 'sine', 0.04); }, 55);
+}
+function sndBoot() {
+  var freqs = [180, 260, 360, 480, 580];
+  freqs.forEach(function(f, i) {
+    setTimeout(function() { playTone(f, 0.12, 'sine', 0.04); }, i * 90);
+  });
+}
+
+/* ================================================================
+   TTS ELEVENLABS
+   ================================================================ */
+function speak(text) {
+  var plain = text.replace(/<[^>]+>/g, '').trim();
+  if (!plain) return;
+  if (curAudio) { curAudio.pause(); curAudio = null; }
+
+  var waveEl = document.getElementById('voice-wave');
+  waveEl.classList.add('show');
+
+  fetch('https://api.elevenlabs.io/v1/text-to-speech/' + ELEVENLABS_VOICE, {
+    method: 'POST',
+    headers: {
+      'xi-api-key':   ELEVENLABS_KEY,
+      'Content-Type': 'application/json',
+      'Accept':       'audio/mpeg'
+    },
+    body: JSON.stringify({
+      text:     plain,
+      model_id: 'eleven_multilingual_v2',
+      voice_settings: {
+        stability:        0.5,
+        similarity_boost: 0.75,
+        style:            0.3,
+        use_speaker_boost: true
+      }
+    })
+  })
+  .then(function(res) {
+    if (!res.ok) throw new Error('status ' + res.status);
+    return res.blob();
+  })
+  .then(function(blob) {
+    var url  = URL.createObjectURL(blob);
+    curAudio = new Audio(url);
+    curAudio.onended = function() {
+      waveEl.classList.remove('show');
+      URL.revokeObjectURL(url);
+      curAudio = null;
+    };
+    curAudio.onerror = function() {
+      waveEl.classList.remove('show');
+      curAudio = null;
+    };
+    curAudio.play();
+  })
+  .catch(function(err) {
+    waveEl.classList.remove('show');
+    console.warn('ElevenLabs falhou, usando fallback:', err.message);
+    if ('speechSynthesis' in window) {
+      var u   = new SpeechSynthesisUtterance(plain);
+      u.lang  = 'pt-BR';
+      u.rate  = 1.05;
+      u.pitch = 0.9;
+      u.onend = function() { waveEl.classList.remove('show'); };
+      window.speechSynthesis.speak(u);
+    }
+  });
+}
+
+function stopVoice() {
+  if (curAudio) {
+    curAudio.onended = null;
+    curAudio.onerror = null;
+    curAudio.pause();
+    curAudio = null;
+  }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  document.getElementById('voice-wave').classList.remove('show');
+  sndClick();
+}
+
+/* ================================================================
+   TYPEWRITER
+   ================================================================ */
+function typeWriter(el, html, onDone) {
+  var NL    = String.fromCharCode(10);
+  var plain = html
+    .replace(/<br[^>]*>/gi, NL)
+    .replace(/<strong>(.*?)<\/strong>/gi, '$1')
+    .replace(/<[^>]+>/g, '');
+
+  el.innerHTML = '';
+  var cursor       = document.createElement('span');
+  cursor.className = 'tw-cursor';
+  el.appendChild(cursor);
+
+  var i = 0;
+  function tick() {
+    if (i >= plain.length) {
+      cursor.remove();
+      el.innerHTML = html;
+      if (onDone) onDone();
+      return;
+    }
+    var ch = plain[i];
+    if (ch === NL) cursor.insertAdjacentHTML('beforebegin', '<br>');
+    else           cursor.insertAdjacentText('beforebegin', ch);
+    i++;
+    if (i % 4 === 0) setTimeout(tick, 15);
+    else tick();
+  }
+  tick();
+}
+
+/* ================================================================
+   MENSAGENS
+   ================================================================ */
+function addMessage(text, isUser, useTW) {
+  var msg      = document.createElement('div');
+  msg.className = 'msg' + (isUser ? ' user' : '');
+
+  var avLbl  = isUser ? (userName ? userName.substring(0,3).toUpperCase() : 'USR') : 'NAI';
+  var avCls  = isUser ? 'usr' : 'bot';
+  var bubCls = isUser ? 'usr' : 'bot';
+  var plain  = text.replace(/<[^>]+>/g, '');
+  var safeT  = plain.replace(/"/g, '&quot;');
+
+  msg.innerHTML =
+    '<div class="av ' + avCls + '">' + avLbl + '</div>' +
+    '<div class="msg-wrap">' +
+      '<div class="bubble ' + bubCls + '" id="bub' + msgCount + '"></div>' +
+      '<div class="msg-meta">' +
+        '<span>' + getTime() + ' &middot; ' + (isUser ? (userName || 'USUARIO') : 'NANO-AI') + '</span>' +
+        (!isUser ? '<button class="act-btn spk-btn">SPK</button>' : '') +
+        '<button class="act-btn cpy-btn" data-t="' + safeT + '">COPIAR</button>' +
+      '</div>' +
+    '</div>';
+
+  var bub    = msg.querySelector('.bubble');
+  var cpyBtn = msg.querySelector('.cpy-btn');
+  var spkBtn = msg.querySelector('.spk-btn');
+
+  cpyBtn.addEventListener('click', function() {
+    var self = this;
+    navigator.clipboard.writeText(self.dataset.t).then(function() {
+      self.textContent = 'OK';
+      toast('// COPIADO');
+      setTimeout(function() { self.textContent = 'COPIAR'; }, 2000);
+    });
+  });
+
+  if (spkBtn) {
+    spkBtn.addEventListener('click', function() { sndClick(); speak(text); });
+  }
+
+  chatEl.appendChild(msg);
+  chatEl.scrollTop = chatEl.scrollHeight;
+
+  if (useTW && !isUser) {
+    typeWriter(bub, text, function() {
+      if (voiceAuto) speak(text);
+    });
+  } else {
+    bub.innerHTML = text;
+    if (!isUser && voiceAuto) speak(text);
+  }
+
+  if (!isUser) {
+    msgCount++;
+    updateStats();
+    sndReceive();
+  }
+
+  expLog.push({ role: isUser ? 'user' : 'bot', text: plain, time: getTime() });
+}
+
+function showTyping() {
+  var el       = document.createElement('div');
+  el.className = 'msg';
+  el.id        = 'typing';
+  el.innerHTML =
+    '<div class="av bot">NAI</div>' +
+    '<div class="bubble bot">' +
+      '<div class="typing-wrap">' +
+        '<div class="tydot"></div>' +
+        '<div class="tydot"></div>' +
+        '<div class="tydot"></div>' +
+      '</div>' +
+    '</div>';
+  chatEl.appendChild(el);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return el;
+}
+
+/* ================================================================
+   SUGESTOES
+   ================================================================ */
+var SUGS = [
+  'O que voce sabe fazer?',
+  'Me explique nanotecnologia',
+  'Curiosidade cientifica',
+  'Como funciona um nanorrobo?',
+  'Dica do dia'
+];
+
+function showSugs() {
+  sugEl.innerHTML      = '';
+  sugEl.style.display  = 'flex';
+  SUGS.forEach(function(s) {
+    var btn       = document.createElement('button');
+    btn.className = 'sug';
+    btn.textContent = s;
+    btn.onclick   = function() {
+      inpEl.value         = s;
+      sugEl.style.display = 'none';
+      sndClick();
+      send();
+    };
+    sugEl.appendChild(btn);
+  });
+}
+
+/* ================================================================
+   ENVIO — OPENROUTER
+   ================================================================ */
+var PDESC = {
+  sutil:      'Responda de forma breve e direta, maximo 2 frases. Tom neutro e preciso.',
+  formal:     'Responda de forma formal e profissional. Maximo 3 frases.',
+  casual:     'Responda de forma descontraida e amigavel. Maximo 3 frases.',
+  tecnico:    'Responda com detalhes tecnicos e precisao cientifica. Maximo 4 frases.',
+  filosofico: 'Responda com profundidade filosofica e reflexiva. Maximo 3 frases.'
+};
+
+function send() {
+  var text = inpEl.value.trim();
+  if (!text) return;
+  sndClick();
+  inpEl.value         = '';
+  charEl.textContent  = '0 / 500';
+  sugEl.style.display = 'none';
+
+  if (waitName) {
+    userName = text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+    waitName = false;
+    localStorage.setItem('nano_user', userName);
+    localStorage.setItem('nano_last', new Date().toLocaleString('pt-BR'));
+    updateBadge();
+    addMessage(text, true);
+    var tyEl = showTyping();
+    setTimeout(function() {
+      tyEl.remove();
+      var p = getPeriod();
+      addMessage(
+        'Identidade registrada — <strong>' + userName + '</strong>. Boa ' + p.word + '!<br>Estou pronto para te auxiliar.',
+        false, true
+      );
+      inpEl.placeholder = 'Digite sua mensagem...';
+      showSugs();
+      updateStats();
+    }, 900);
+    return;
+  }
+
+  localStorage.setItem('nano_last', new Date().toLocaleString('pt-BR'));
+  addMessage(text, true);
+  chatHistory.push({ role: 'user', content: text });
+
+  var tyEl   = showTyping();
+  var delay  = 400 + Math.min(text.length * 10, 900);
+  var period = getPeriod();
+
+  var sys =
+    'Voce e NANO-AI, uma inteligencia artificial avancada em uma interface de nanotecnologia molecular.\n' +
+    'O usuario se chama ' + userName + '. Use o nome raramente, apenas quando fizer sentido.\n' +
+    'Periodo: ' + period.word + '.\n' +
+    (PDESC[personality] || PDESC.sutil) + '\n' +
+    'IMPORTANTE: Nunca inicie respostas com Ola, Oi, Bom dia ou qualquer saudacao. Va direto ao ponto.\n' +
+    'Nunca mencione GPT, Claude, Gemini ou qualquer outro modelo. Voce e exclusivamente NANO-AI.';
+
+  fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + OPENROUTER_KEY,
+      'Content-Type':  'application/json',
+      'HTTP-Referer':  'https://nano-ai.local',
+      'X-Title':       'NANO-AI'
+    },
+    body: JSON.stringify({
+      model:      OPENROUTER_MODEL,
+      max_tokens: 500,
+      messages:   [{ role: 'system', content: sys }].concat(chatHistory)
+    })
+  })
+  .then(function(res) { return res.json(); })
+  .then(function(data) {
+    setTimeout(function() {
+      tyEl.remove();
+      var reply = (
+        data.choices &&
+        data.choices[0] &&
+        data.choices[0].message &&
+        data.choices[0].message.content
+      ) ? data.choices[0].message.content : '// SINAL INTERROMPIDO';
+      chatHistory.push({ role: 'assistant', content: reply });
+      addMessage(reply, false, true);
+    }, delay);
+  })
+  .catch(function() {
+    setTimeout(function() {
+      tyEl.remove();
+      addMessage('// ERRO DE CONEXAO - VERIFIQUE SUA CHAVE E TENTE NOVAMENTE', false, false);
+    }, 400);
+  });
+}
+
+/* ================================================================
+   CONTROLES
+   ================================================================ */
+function clearChat() {
+  sndClick();
+  chatHistory         = [];
+  chatEl.innerHTML    = '';
+  sugEl.style.display = 'none';
+  expLog              = [];
+  var p = getPeriod();
+  addMessage('Memoria limpa. ' + p.label + ', <strong>' + userName + '</strong>! Como posso ajudar?', false, true);
+  showSugs();
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  var b   = document.getElementById('btn-sound');
+  b.classList.toggle('on', soundOn);
+  b.innerHTML = soundOn ? '&#128266;' : '&#128263;';
+  toast(soundOn ? '// SOM ATIVADO' : '// SOM DESATIVADO');
+}
+
+function toggleVoice() {
+  voiceAuto = !voiceAuto;
+  sndClick();
+  document.getElementById('btn-voice').classList.toggle('on', voiceAuto);
+  toast(voiceAuto ? '// VOZ AUTO ATIVA' : '// VOZ AUTO DESATIVADA');
+}
+
+function applyTheme(dark) {
+  isDark = dark;
+  if (dark) document.documentElement.removeAttribute('data-theme');
+  else      document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').innerHTML = dark ? '&#127769;' : '&#9728;';
+}
+
+function toggleTheme() {
+  applyTheme(!isDark);
+  localStorage.setItem('nano_theme', isDark ? 'dark' : 'light');
+  sndClick();
+  toast(isDark ? '// TEMA ESCURO' : '// TEMA CLARO');
+}
+
+function setP(btn) {
+  sndClick();
+  document.querySelectorAll('.pchip').forEach(function(c) { c.classList.remove('on'); });
+  btn.classList.add('on');
+  personality = btn.dataset.p;
+  toast('// MODO ' + btn.textContent + ' ATIVADO');
+}
+
+function updateBadge() {
+  if (userName) {
+    badgeEl.textContent    = userName.toUpperCase();
+    badgeEl.style.display  = 'inline-block';
+  }
+}
+
+function updateStats() {
+  document.getElementById('s-msg').textContent    = msgCount;
+  document.getElementById('s-access').textContent = localStorage.getItem('nano_last') || '--';
+}
+
+function startTimer() {
+  setInterval(function() {
+    var s = Math.floor((Date.now() - sessionStart) / 1000);
+    document.getElementById('s-time').textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+  }, 1000);
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function getTime() {
+  return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function getPeriod() {
+  var h = new Date().getHours();
+  if (h >= 5  && h < 12) return { label: 'BOM DIA',   word: 'manha' };
+  if (h >= 12 && h < 18) return { label: 'BOA TARDE',  word: 'tarde' };
+  return                         { label: 'BOA NOITE',  word: 'noite' };
+}
+
+/* ================================================================
+   MODAIS E EXPORT
+   ================================================================ */
+function openModal(id)  { sndClick(); document.getElementById(id).classList.add('open'); }
+function closeModal(id) { sndClick(); document.getElementById(id).classList.remove('open'); }
+function doReset() {
+  localStorage.removeItem('nano_user');
+  localStorage.removeItem('nano_last');
+  location.reload();
+}
+
+function selExp(fmt) {
+  expFmt = fmt;
+  document.getElementById('exp-txt').classList.toggle('on',  fmt === 'txt');
+  document.getElementById('exp-html').classList.toggle('on', fmt === 'html');
+}
+
+function doExport() {
+  closeModal('modal-export');
+  if (!expLog.length) { toast('// NENHUMA MENSAGEM'); return; }
+
+  var content, mime, filename;
+  if (expFmt === 'txt') {
+    content = 'NANO-AI - Conversa\nData: ' + new Date().toLocaleString('pt-BR') +
+      '\nUsuario: ' + (userName || '--') + '\n' + '--'.repeat(20) + '\n\n';
+    expLog.forEach(function(e) {
+      content += '[' + e.time + '] ' + (e.role === 'user' ? (userName || 'Voce') : 'NANO-AI') + ': ' + e.text + '\n\n';
+    });
+    mime = 'text/plain'; filename = 'nano-conversa.txt';
+  } else {
+    var rows = expLog.map(function(e) {
+      var cor = e.role === 'bot' ? '#00ffc8' : '#00c8ff';
+      return '<div style="margin:10px 0;padding:10px;border-left:3px solid ' + cor +
+        ';background:rgba(0,255,200,.04)">' +
+        '<div style="font-size:10px;color:#00ffc8;margin-bottom:4px">[' + e.time + '] ' +
+        (e.role === 'user' ? (userName || 'Voce') : 'NANO-AI') + '</div>' +
+        '<div>' + e.text + '</div></div>';
+    }).join('');
+    content = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>NANO-AI Export</title>' +
+      '<style>body{background:#020409;color:#c8fff4;font-family:monospace;padding:20px}</style></head>' +
+      '<body><h2 style="color:#00ffc8;letter-spacing:4px">NANO-AI</h2>' +
+      '<p style="color:rgba(200,255,244,.4);font-size:11px">' + new Date().toLocaleString('pt-BR') +
+      ' - ' + (userName || '--') + '</p>' +
+      '<hr style="border-color:rgba(0,255,200,.2);margin:14px 0">' + rows + '</body></html>';
+    mime = 'text/html'; filename = 'nano-conversa.html';
+  }
+
+  var a    = document.createElement('a');
+  a.href   = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = filename;
+  a.click();
+  toast('// CONVERSA EXPORTADA');
+}
+
+/* ================================================================
+   TOAST
+   ================================================================ */
+function toast(msg) {
+  var el       = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(function() { el.classList.remove('show'); }, 2200);
+}
+
+/* ================================================================
+   PARTICULAS
+   ================================================================ */
+(function() {
+  var c = document.getElementById('particles');
+  for (var i = 0; i < 24; i++) {
+    var p        = document.createElement('div');
+    p.className  = 'pt';
+    p.style.left = (Math.random() * 100) + '%';
+    p.style.animationDuration = (9 + Math.random() * 12) + 's';
+    p.style.animationDelay    = (Math.random() * 10) + 's';
+    var sz = (1 + Math.random() * 2.5) + 'px';
+    p.style.width  = sz;
+    p.style.height = sz;
+    c.appendChild(p);
+  }
+}());
+
+/* ================================================================
+   GLITCH PERIODICO
+   ================================================================ */
+function scheduleGlitch() {
+  setTimeout(function() {
+    var svg = document.querySelector('#logo-wrap svg');
+    svg.classList.add('glitch');
+    setTimeout(function() {
+      svg.classList.remove('glitch');
+      scheduleGlitch();
+    }, 200);
+  }, 9000 + Math.random() * 12000);
+}
+
+/* ================================================================
+   SAUDACAO INICIAL
+   ================================================================ */
+function initGreeting() {
+  inpEl.disabled = false;
+  startTimer();
+  updateStats();
+  var p = getPeriod();
+
+  if (userName) {
+    updateBadge();
+    addMessage(
+      p.label + ' — Bem-vindo de volta, <strong>' + userName + '</strong>!<br>Sistema NANO-AI online. Como posso te auxiliar?',
+      false, true
+    );
+    inpEl.placeholder = 'Digite sua mensagem...';
+    showSugs();
+  } else {
+    addMessage(
+      p.label + '<br><br>Ola! Eu sou o <strong>NANO-AI</strong> — Sistema de Inteligencia Molecular.<br>Para comecar, como posso te chamar?',
+      false, true
+    );
+    inpEl.placeholder = 'Digite seu nome...';
+  }
+  inpEl.focus();
+}
+
+/* ================================================================
+   BOOT
+   ================================================================ */
+var BOOT_LINES = [
+  '> NANO-AI SYSTEM v8.0.0',
+  '> Carregando modulos neurais...',
+  '> Conectando OpenRouter...',
+  '> ElevenLabs TTS...',
+  '> Motor de personalidade...',
+  '> Interface inicializada...',
+  'checkmark Sistema pronto.'
+];
+
+function runBoot() {
+  var lEl  = document.getElementById('boot-lines');
+  var bEl  = document.getElementById('boot-bar');
+  var step = 100 / BOOT_LINES.length;
+  var idx  = 0;
+
+  var safety = setTimeout(function() {
+    document.getElementById('boot').style.display = 'none';
+    initGreeting();
+  }, 6000);
+
+  function nextLine() {
+    if (idx >= BOOT_LINES.length) {
+      clearTimeout(safety);
+      bEl.style.width = '100%';
+      setTimeout(function() {
+        var boot = document.getElementById('boot');
+        boot.classList.add('fade-out');
+        setTimeout(function() {
+          boot.style.display = 'none';
+          initGreeting();
+        }, 520);
+      }, 350);
+      return;
+    }
+    var raw  = BOOT_LINES[idx];
+    var text = raw.replace('checkmark ', String.fromCharCode(10003) + ' ');
+    var span = document.createElement('span');
+    span.textContent = text;
+    lEl.appendChild(span);
+    bEl.style.width = ((idx + 1) * step) + '%';
+    idx++;
+    setTimeout(nextLine, 270);
+  }
+
+  setTimeout(function() { sndBoot(); nextLine(); }, 250);
+}
+
+/* ================================================================
+   INIT
+   ================================================================ */
+var savedTheme = localStorage.getItem('nano_theme');
+if (savedTheme === 'light') applyTheme(false);
+
+window.addEventListener('load', function() {
+  runBoot();
+  scheduleGlitch();
+});
+</script>
+</body>
+</html>
